@@ -13,7 +13,7 @@ TEST_CASE("CurlWrapper::GenerateURL generates correct URL", "[url]") {
 
     std::string url = wrapper.GenerateURL("AAPL", now, later, "1d");
 
-    CHECK(url.find("https://query1.finance.yahoo.com/v7/finance/AAPL?period1=") == 0);
+    CHECK(url.find("https://query1.finance.yahoo.com/v8/finance/chart/AAPL?period1=") == 0);
     CHECK(url.find("&interval=1d&events=history") != std::string::npos);
     std::cout << url << std::endl;
 }
@@ -29,13 +29,13 @@ TEST_CASE("CurlWrapper::MakeRequest performs HTTP request", "[network]") {
 }
 
 TEST_CASE("Download CSV from Yahoo Finance", "[network][yahoo]") {
-    std::this_thread::sleep_for(std::chrono::seconds(1));
+    std::this_thread::sleep_for(std::chrono::seconds(2));
     CurlWrapper wrapper;
 
     std::chrono::sys_days start = std::chrono::December / 30 / 2022;
     std::chrono::sys_days end   = std::chrono::December / 31 / 2022;
 
-    std::string url = wrapper.GenerateURL("AGSPC", start, end, "1d");
+    std::string url = wrapper.GenerateURL("^GSPC", start, end, "1d");
     std::cout << "Request URL: " << url << std::endl;
 
     wrapper.MakeRequest(url);
@@ -43,8 +43,15 @@ TEST_CASE("Download CSV from Yahoo Finance", "[network][yahoo]") {
     std::string response = wrapper.GetResponse();
     REQUIRE_FALSE(response.empty());
 
-    CHECK(response.find("Date,Open,High,Low,Close,Adj Close,Volume") == 0);
-    CHECK(response.find("2022-12-30") != std::string::npos);
+    if (response.find("Too Many Requests") != std::string::npos) {
+        std::cout << "Rate limit hit – skipping further checks." << std::endl;
+        SKIP("Yahoo Finance rate limit");
+        return;
+    }
 
-    std::cout << "First few lines of response:\n" << response.substr(0, 300) << std::endl;
+    CHECK(response[0] == '{'); // starts with JSON object
+    CHECK(response.find("\"chart\"") != std::string::npos);
+    CHECK(response.find("\"timestamp\"") != std::string::npos);
+
+    std::cout << "First lines of response:\n" << response.substr(0, 300) << std::endl;
 }

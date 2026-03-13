@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 4.1)
+cmake_minimum_required(VERSION 3.2)
 project(StockTradingGame)
 
 set(CMAKE_CXX_STANDARD 23)
@@ -52,11 +52,14 @@ set(IMGUI_SOURCES
         ${imgui_SOURCE_DIR}/imgui_widgets.cpp
         ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
         ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
-        App.cpp
-        App.h
-        CurlWrapper.cpp
-        CurlWrapper.h
 )
+
+FetchContent_Declare(
+        json
+        GIT_REPOSITORY https://github.com/nlohmann/json.git
+)
+
+FetchContent_MakeAvailable(json)
 
 
 
@@ -72,6 +75,9 @@ set(IMGUI_SOURCES
 add_executable(StockTradingGame
         main.cpp
         ${IMGUI_SOURCES}
+        DataParser.cpp
+        App.cpp
+        CurlWrapper.cpp
 )
 
 target_include_directories(StockTradingGame PRIVATE
@@ -84,23 +90,26 @@ target_link_libraries(StockTradingGame
         glfw
         OpenGL::GL
         CURL::libcurl
+        nlohmann_json::nlohmann_json
 )
 
 
-add_executable(tests
+add_executable(StockTradingGame_tests
         tests/curl_wrapper_tests.cpp
         CurlWrapper.cpp
         tests/main.cpp
+        DataParser.cpp
 )
 
-target_include_directories(tests PRIVATE
+target_include_directories(StockTradingGame_tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
         ${catch2_SOURCE_DIR}/src
 )
 
-target_link_libraries(tests
+target_link_libraries(StockTradingGame_tests
         CURL::libcurl
         Catch2::Catch2
+        nlohmann_json::nlohmann_json
 )
 
 
