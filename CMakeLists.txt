@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.2)
 project(StockTradingGame)
 
+set(FETCHCONTENT_QUIET OFF)
+
 set(CMAKE_CXX_STANDARD 23)
 
 find_package(OpenGL REQUIRED)
@@ -54,16 +56,8 @@ set(IMGUI_SOURCES
         ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
 )
 
-FetchContent_Declare(
-        json
-        GIT_REPOSITORY https://github.com/nlohmann/json.git
-)
-
+FetchContent_Declare(json URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz)
 FetchContent_MakeAvailable(json)
-
-
-
-
 
 
 
@@ -99,6 +93,7 @@ add_executable(StockTradingGame_tests
         CurlWrapper.cpp
         tests/main.cpp
         DataParser.cpp
+        tests/parser_test.cpp
 )
 
 target_include_directories(StockTradingGame_tests PRIVATE
