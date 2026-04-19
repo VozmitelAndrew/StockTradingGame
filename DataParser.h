@@ -11,8 +11,9 @@ class DataParser {
 public:
     DataParser() = default;
     DataParser(const std::string& jsonString);
-private:
+public:
     void ParseJSON(const std::string jsonString);
+
 
     using TimePoint = std::chrono::system_clock::time_point;
 //    struct TimePointHash {

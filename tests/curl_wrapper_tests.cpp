@@ -29,7 +29,6 @@ TEST_CASE("CurlWrapper::MakeRequest performs HTTP request", "[network]") {
 }
 
 TEST_CASE("Download CSV from Yahoo Finance", "[network][yahoo]") {
-    std::this_thread::sleep_for(std::chrono::seconds(2));
     CurlWrapper wrapper;
 
     std::chrono::sys_days start = std::chrono::December / 30 / 2022;

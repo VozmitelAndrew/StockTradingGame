@@ -24,6 +24,7 @@ void DataParser::ParseJSON(const std::string jsonString) {
     const auto &lows = quote["low"];
     const auto &closes = quote["close"];
 
+    spots.clear();
 
     for (size_t i = 0; i < timestamps.size(); ++i) {
         if (timestamps[i].is_null() || opens[i].is_null() || highs[i].is_null() ||

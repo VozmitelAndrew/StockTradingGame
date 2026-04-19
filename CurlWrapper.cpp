@@ -9,6 +9,7 @@ CurlWrapper::CurlWrapper() {
     curl = curl_easy_init();
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, &curl_handler);
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, &this->response);
+    curl_easy_setopt(curl, CURLOPT_ACCEPT_ENCODING, "");
 }
 
 
@@ -18,14 +19,16 @@ CurlWrapper::~CurlWrapper() {
 
 
 CURLcode CurlWrapper::MakeRequest(const std::string &url) {
+    response.clear();
+
     curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
+
 
     // Устанавливаем заголовки, как в браузере
     struct curl_slist *headers = NULL;
     headers = curl_slist_append(headers, "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36");
     headers = curl_slist_append(headers, "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8");
     headers = curl_slist_append(headers, "Accept-Language: en-US,en;q=0.5");
-    headers = curl_slist_append(headers, "Accept-Encoding: gzip, deflate, br");
     headers = curl_slist_append(headers, "Connection: keep-alive");
     headers = curl_slist_append(headers, "Upgrade-Insecure-Requests: 1");
     headers = curl_slist_append(headers, "Referer: https://finance.yahoo.com/");
