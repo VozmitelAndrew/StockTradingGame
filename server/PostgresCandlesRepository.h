@@ -1,6 +1,6 @@
 #pragma once
 
-#include "shared/Candle.h"
+#include "shared/data/Candle.h"
 
 #include <chrono>
 #include <string>
@@ -9,7 +9,7 @@
 
 class PostgresCandlesRepository {
 public:
-    explicit PostgresCandlesRepository(std::string connectionString);
+    explicit PostgresCandlesRepository(std::string connectionString, bool resetOnStart = false);
     ~PostgresCandlesRepository();
 
     //типа синглтона
@@ -23,6 +23,7 @@ public:
 
     void SaveCandles(const std::string& symbol, const std::vector<Candle>& candles) const;
 
+    void ResetTable() const;
 private:
     std::string connectionString_;
     PGconn* connection_;

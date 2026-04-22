@@ -10,9 +10,6 @@ App::App() {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-    #ifdef __APPLE__
-        glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
-    #endif
 
 
     window = glfwCreateWindow(1920, 1080, "StockTradingGame", nullptr, nullptr);
@@ -113,8 +110,24 @@ void App::InputWindowHandler(){
     float availWidth = ImGui::GetContentRegionAvail().x;
     ImGui::SetCursorPosX((availWidth - buttonWidth) * 0.5f);
 
-    if (ImGui::Button("Parse Input", ImVec2(buttonWidth, 0))) {
-        App::ParseInput();
+    if (!isLoading && ImGui::Button("Parse Input", ImVec2(buttonWidth, 0))) {
+        isLoading = true;
+
+        std::thread([this]() {
+            this->ParseInput();
+            isLoading = false;
+        }).detach();
+    }
+
+    if (isLoading) {
+        ImGui::SameLine();
+        ImGui::Text("Loading");
+
+        float t = ImGui::GetTime();
+        int dots = (int)(t * 3) % 4;
+
+        ImGui::SameLine();
+        ImGui::Text("%.*s", dots, "...");
     }
 
     ImGui::TextWrapped("%s", statusMessage.c_str());
@@ -140,7 +153,7 @@ void App::ParseInput() {
 void App::PlotWindowHandler() {
     if (!showCandleWindow) return;
 
-    std::cout << "Candle WINDOW!" << std::endl;
+    ImGui::SetNextWindowSizeConstraints(ImVec2(400, 300), ImVec2(FLT_MAX, FLT_MAX));
     ImGui::Begin("Candlestick Chart", &showCandleWindow);
 
     if (candlesResponse.candles.empty()) {

@@ -1,7 +1,7 @@
 #include "ClientController.h"
 
-#include "CurlWrapper.h"
-#include "../shared/CandleSerializer.h"
+#include "shared/net/CurlWrapper.h"
+#include "shared/data/CandleJSONSerializer.h"
 
 #include <curl/curl.h>
 #include <stdexcept>

@@ -1,8 +1,10 @@
 #include "CurlDataFetcher.h"
 
-#include "CurlWrapper.h"
-#include "DataParser.h"
-#include "shared/Candle.h"
+#include "shared/net/CurlWrapper.h"
+#include "shared/data/Candle.h"
+#include "shared/data/CandleJSONSerializer.h"
+#include "YahooDataParser.h"
+#include "iostream"
 
 
 std::vector<Candle> CurlDataFetcher::FetchCandles(const std::string& symbol,
@@ -15,6 +17,10 @@ std::vector<Candle> CurlDataFetcher::FetchCandles(const std::string& symbol,
         throw std::runtime_error("Error in candles parsing with code" + std::to_string(curlWrapper.GetStatusCode()));
     }
 
-    DataParser parser(curlWrapper.GetResponse());
+    std::cout<<"Request from DATA fetcher correct"<<std::endl;
+
+    DataParser parser;
+    parser.ParseJSON(curlWrapper.GetResponse());
+
     return parser.candles;
 }

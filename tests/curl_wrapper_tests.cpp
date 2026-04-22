@@ -1,5 +1,5 @@
 #include <catch2/catch_all.hpp>
-#include "CurlWrapper.h"
+#include "shared/net/CurlWrapper.h"
 #include <chrono>
 #include <iostream>
 #include <thread>

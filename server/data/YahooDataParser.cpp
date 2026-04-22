@@ -1,4 +1,4 @@
-#include "DataParser.h"
+#include "YahooDataParser.h"
 
 
 DataParser::DataParser(const std::string& json){

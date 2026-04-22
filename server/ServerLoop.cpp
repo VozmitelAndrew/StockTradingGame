@@ -2,13 +2,7 @@
 
 #include "CandlesService.h"
 
-#include "../shared/CandleSerializer.h"
-
-#if defined(__MINGW32__) || defined(__MINGW64__)
-#undef CPPHTTPLIB_USE_NON_BLOCKING_GETADDRINFO
-#endif
-
-#include <httplib.h>
+#include "shared/data/CandleJSONSerializer.h"
 
 #include <cstdlib>
 #include <iostream>
@@ -27,20 +21,18 @@ namespace {
     }
 }
 
-void ServerLoop::Run() {
+void ServerLoop::Run(int port) {
     try {
         const std::string connectionString = "postgresql://postgres:1@localhost:5432/stock_trading_game";
-        const int port = 8080;
 
         PostgresCandlesRepository repository(connectionString);
-        repository.EnsureSchema();
 
         CurlDataFetcher curlDataFetcher;
         CandlesService candlesService(repository, curlDataFetcher);
 
-        httplib::Server server;
+        server = std::make_unique<httplib::Server>();
 
-        server.Get("/api/candles", [&candlesService](const httplib::Request& request, httplib::Response& response) {
+        server->Get("/api/candles", [&candlesService](const httplib::Request& request, httplib::Response& response) {
             try {
                 std::cout << "API CALL!"<< std::endl;
 
@@ -61,7 +53,7 @@ void ServerLoop::Run() {
 
                 std::cout << "RESPONSE"<< std::endl;
                 const CandlesResponse payload = candlesService.GetCandles(symbol, *startDate, *endDate);
-                std::cout << "RESPONSE"<< std::endl;
+                std::cout << "GET REQUEST CORRECT"<< std::endl;
                 response.set_content(SerializeCandlesResponse(payload), "application/json");
             } catch (const std::exception& exception) {
                 std::cout << "ERROR"<< std::endl;
@@ -71,8 +63,14 @@ void ServerLoop::Run() {
         });
 
         std::cout << "StockTrading server listening on http://localhost:" << port << std::endl;
-        server.listen("0.0.0.0", port);
+        server->listen("0.0.0.0", port);
     } catch (const std::exception& exception) {
         throw exception;
+    }
+}
+
+void ServerLoop::Stop() {
+    if (server) {
+        server->stop();
     }
 }

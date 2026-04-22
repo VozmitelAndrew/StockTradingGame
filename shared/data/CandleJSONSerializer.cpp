@@ -1,6 +1,7 @@
-#include "shared/CandleSerializer.h"
+#include <iostream>
+#include "CandleJSONSerializer.h"
 
-#include <nlohmann/json.hpp>
+#include "cmake-build-debug-mingw/_deps/json-src/include/nlohmann/json.hpp"
 
 
 namespace {
@@ -49,6 +50,7 @@ CandlesResponse ParseCandlesResponse(const std::string& jsonString) {
                 .close = item.at("close").get<double>()
         });
     }
+    std::cout<<"Correct Serialization"<<std::endl;
 
     return response;
 }

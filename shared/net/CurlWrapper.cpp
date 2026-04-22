@@ -42,10 +42,10 @@ CURLcode CurlWrapper::MakeRequest(const std::string &url) {
         curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &statusCode);
     }
     else if (result == CURLE_COULDNT_CONNECT ) {
-        throw std::runtime_error("Failed to connect to Yahoo");
+        throw std::runtime_error("Failed to connect to Server");
     }
     else if (result == CURLE_OPERATION_TIMEDOUT ) {
-        throw std::runtime_error("Yahoo TimeOut");
+        throw std::runtime_error("Server TimeOut");
     }
     else if (result == CURLE_URL_MALFORMAT  ) {
         throw std::runtime_error("Bad URL");

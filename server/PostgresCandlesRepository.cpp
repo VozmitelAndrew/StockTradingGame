@@ -6,24 +6,23 @@
 #include <stdexcept>
 
 namespace {
-class PgResult {
-public:
-    explicit PgResult(PGresult* result) : result_(result) {}
-    ~PgResult() {
-        if (result_ != nullptr) {
-            PQclear(result_);
+    class PgResult {
+    public:
+        explicit PgResult(PGresult* result) : result_(result) {}
+        ~PgResult() {
+            if (result_ != nullptr) {
+                PQclear(result_);
+            }
         }
-    }
 
-    PGresult* get() const {
-        return result_;
-    }
+        PGresult* get() const {
+            return result_;
+        }
 
-private:
-    PGresult* result_;
-};
+    private:
+        PGresult* result_;
+    };
 
-namespace {
     long long ToUnixSeconds(const std::chrono::system_clock::time_point& tp) {
         return std::chrono::duration_cast<std::chrono::seconds>(tp.time_since_epoch()).count();
     }
@@ -31,22 +30,25 @@ namespace {
     std::chrono::system_clock::time_point FromUnixSeconds(long long seconds) {
         return std::chrono::system_clock::time_point(std::chrono::seconds(seconds));
     }
-}
 
 
-
-void EnsureCommandSucceeded(PGconn* connection, const PgResult& result) {
-    const ExecStatusType status = PQresultStatus(result.get());
-    if (status != PGRES_COMMAND_OK && status != PGRES_TUPLES_OK) {
-        throw std::runtime_error(PQerrorMessage(connection));
+    void EnsureCommandSucceeded(PGconn* connection, const PgResult& result) {
+        const ExecStatusType status = PQresultStatus(result.get());
+        if (status != PGRES_COMMAND_OK && status != PGRES_TUPLES_OK) {
+            throw std::runtime_error(PQerrorMessage(connection));
+        }
     }
 }
-}
 
-PostgresCandlesRepository::PostgresCandlesRepository(std::string connectionString)
+
+PostgresCandlesRepository::PostgresCandlesRepository(std::string connectionString, bool resetOnStart)
         : connectionString_(std::move(connectionString)),
           connection_(PQconnectdb(connectionString_.c_str())) {
+    if (resetOnStart) {
+        ResetTable();
+    }
     AssertConnection();
+    EnsureSchema();
 }
 
 PostgresCandlesRepository::~PostgresCandlesRepository() {
@@ -143,4 +145,10 @@ void PostgresCandlesRepository::SaveCandles(const std::string& symbol, const std
         PgResult result(PQexecParams(connection_, sql, static_cast<int>(params.size()), nullptr, params.data(), nullptr, nullptr, 0));
         EnsureCommandSucceeded(connection_, result);
     }
+}
+
+void PostgresCandlesRepository::ResetTable() const {
+    const char* sql = "TRUNCATE TABLE candles";
+    PgResult result(PQexec(connection_, sql));
+    EnsureCommandSucceeded(connection_, result);
 }

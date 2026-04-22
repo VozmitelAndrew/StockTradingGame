@@ -4,9 +4,9 @@
 #include <string>
 #include <unordered_map>
 #include <map>
-#include <nlohmann/json.hpp>
+#include "cmake-build-debug-mingw/_deps/json-src/include/nlohmann/json.hpp"
 #include <iostream>
-#include "shared/Candle.h"
+#include "../../shared/data/Candle.h"
 
 class DataParser {
 public:
@@ -14,16 +14,6 @@ public:
     DataParser(const std::string& jsonString);
 public:
     void ParseJSON(const std::string jsonString);
-
-
-//    using TimePoint = std::chrono::system_clock::time_point;
-//    struct Candle {
-//        TimePoint timestamp;
-//        double open;
-//        double high;
-//        double low;
-//        double close;
-//    };
 
     std::vector<Candle> candles;
 };

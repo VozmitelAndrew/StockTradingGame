@@ -1,7 +1,7 @@
 #pragma once
 #include "data/CurlDataFetcher.h"
 #include "PostgresCandlesRepository.h"
-#include "../shared/Candle.h"
+#include "shared/data/Candle.h"
 
 
 class CandlesService {

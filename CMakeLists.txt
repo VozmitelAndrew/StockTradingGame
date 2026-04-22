@@ -88,13 +88,15 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(httplib)
 
-##ТЕСТИМ
+
+
+
+## ОБЩИЕ ДАННЫЕ В ЛИБЕ
+
 add_library(stock_common STATIC
-        CurlWrapper.cpp
-        DataParser.cpp
-        shared/CandleSerializer.cpp
+        shared/net/CurlWrapper.cpp
+        shared/data/CandleJSONSerializer.cpp
         server/data/CurlDataFetcher.cpp
-        client/ClientController.cpp
 )
 
 target_include_directories(stock_common PUBLIC
@@ -106,9 +108,13 @@ target_link_libraries(stock_common PUBLIC
         nlohmann_json::nlohmann_json
 )
 
+## СЕРВЕР
+
 add_library(stock_server_lib STATIC
         server/PostgresCandlesRepository.cpp
         server/CandlesService.cpp
+        server/data/YahooDataParser.cpp
+        server/data/CurlDataFetcher.cpp
         server/ServerLoop.cpp
 )
 
@@ -123,13 +129,25 @@ target_link_libraries(stock_server_lib PUBLIC
         httplib::httplib
 )
 
-##ТЕСТИМ
 
+add_executable(StockTradingGameServer
+        server/main.cpp
+)
 
+target_include_directories(StockTradingGameServer PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+)
+
+target_link_libraries(StockTradingGameServer PRIVATE
+        stock_server_lib
+)
+
+## КЛИЕНТ
 
 add_executable(StockTradingGame
         main.cpp
         client/App.cpp
+        client/ClientController.cpp
         ${IMGUI_SOURCES}
         ${IMPLOT_SOURCES}
 )
@@ -148,24 +166,14 @@ target_link_libraries(StockTradingGame PRIVATE
         OpenGL::GL
 )
 
-add_executable(StockTradingGameServer
-        server/main.cpp
-)
-
-target_include_directories(StockTradingGameServer PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}
-)
-
-target_link_libraries(StockTradingGameServer PRIVATE
-        stock_server_lib
-)
+## ТЕСТЫ
 
 add_executable(StockTradingGame_tests
+        shared/net/CurlWrapper.cpp
         tests/curl_wrapper_tests.cpp
-        CurlWrapper.cpp
         tests/main.cpp
-        DataParser.cpp
-        tests/parser_test.cpp
+        tests/test_server.cpp
+        tests/yahoo_parser_test.cpp
 )
 
 target_include_directories(StockTradingGame_tests PRIVATE
@@ -176,6 +184,7 @@ target_include_directories(StockTradingGame_tests PRIVATE
 target_link_libraries(StockTradingGame_tests PRIVATE
         stock_common
         Catch2::Catch2
+        stock_server_lib
 )
 
 

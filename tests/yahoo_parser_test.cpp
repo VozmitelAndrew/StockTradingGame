@@ -1,7 +1,7 @@
 #include <catch2/catch_all.hpp>
-#include "DataParser.h"
+#include "server/data/YahooDataParser.h"
 
-TEST_CASE("Testing JSON Parsing on a known case", "[parser]") {
+TEST_CASE("Testing Yahoo JSON Parsing on a known case", "[parser]") {
     std::string jsonData = R"({
         "chart": {
             "result": [{
@@ -19,15 +19,14 @@ TEST_CASE("Testing JSON Parsing on a known case", "[parser]") {
     })";
 
 
-    auto result = DataParser(jsonData).spots;
+    auto result = DataParser(jsonData).candles;
 
     REQUIRE(result.size() == 1);
 
     auto it = result.begin();
-    REQUIRE(it->second.open == 3829.06005859375);
-    REQUIRE(it->second.high == 3839.85009765625);
-    REQUIRE(it->second.low == 3800.340087890625);
-    REQUIRE(it->second.close == 3839.5);
+    REQUIRE(it->open == 3829.06005859375);
+    REQUIRE(it->high == 3839.85009765625);
+    REQUIRE(it->low == 3800.340087890625);
+    REQUIRE(it->close == 3839.5);
     std::cout << "all data parsed successful" << std::endl;
-    std::cout << it->first.time_since_epoch().count() << std::endl;
 }
