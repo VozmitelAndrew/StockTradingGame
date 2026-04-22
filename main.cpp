@@ -1,4 +1,4 @@
-#include "App.h"
+#include "client/App.h"
 
 int main() {
     App app;

@@ -6,6 +6,7 @@
 #include <map>
 #include <nlohmann/json.hpp>
 #include <iostream>
+#include "shared/Candle.h"
 
 class DataParser {
 public:
@@ -15,22 +16,15 @@ public:
     void ParseJSON(const std::string jsonString);
 
 
-    using TimePoint = std::chrono::system_clock::time_point;
-//    struct TimePointHash {
-//        std::size_t operator()(const TimePoint& tp) const noexcept {
-//            return std::hash<long long>{}(
-//                    tp.time_since_epoch().count()
-//            );
-//        }
+//    using TimePoint = std::chrono::system_clock::time_point;
+//    struct Candle {
+//        TimePoint timestamp;
+//        double open;
+//        double high;
+//        double low;
+//        double close;
 //    };
-public:
-    struct TradingValues{
-        double open;
-        double close;
-        double high;
-        double low;
-    };
 
-    std::map<TimePoint, TradingValues> spots;
+    std::vector<Candle> candles;
 };
 

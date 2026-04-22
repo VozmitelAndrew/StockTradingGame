@@ -20,6 +20,7 @@ CurlWrapper::~CurlWrapper() {
 
 CURLcode CurlWrapper::MakeRequest(const std::string &url) {
     response.clear();
+    statusCode = 102;
 
     curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
 
@@ -36,7 +37,23 @@ CURLcode CurlWrapper::MakeRequest(const std::string &url) {
     curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
     curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
 
-    return curl_easy_perform(curl);
+    const CURLcode result = curl_easy_perform(curl);
+    if (result == CURLE_OK) {
+        curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &statusCode);
+    }
+    else if (result == CURLE_COULDNT_CONNECT ) {
+        throw std::runtime_error("Failed to connect to Yahoo");
+    }
+    else if (result == CURLE_OPERATION_TIMEDOUT ) {
+        throw std::runtime_error("Yahoo TimeOut");
+    }
+    else if (result == CURLE_URL_MALFORMAT  ) {
+        throw std::runtime_error("Bad URL");
+    }
+
+
+    curl_slist_free_all(headers);
+    return result;
 }
 
 std::string CurlWrapper::GenerateURL(const std::string &symbols, const std::chrono::system_clock::time_point &date1,
@@ -45,13 +62,19 @@ std::string CurlWrapper::GenerateURL(const std::string &symbols, const std::chro
     auto data_1 = std::to_string(duration_cast<seconds>(date1.time_since_epoch()).count());
     auto data_2 = std::to_string(duration_cast<seconds>(date2.time_since_epoch()).count());
 
-    std::string url = "https://query1.finance.yahoo.com/v8/finance/chart/" + symbols + "?period1=" + data_1 + "&period2=" + data_2
-                      + "&interval=" + interval + "&events=history";
-    return url;
+    return "https://query1.finance.yahoo.com/v8/finance/chart/" + symbols +
+           "?period1=" + data_1 +
+           "&period2=" + data_2 +
+           "&interval=" + interval +
+           "&events=history";
 }
 
-std::string CurlWrapper::GetResponse() {
-    return this->response;
+std::string CurlWrapper::GetResponse() const {
+    return response;
+}
+
+long CurlWrapper::GetStatusCode() const {
+    return statusCode;
 }
 
 

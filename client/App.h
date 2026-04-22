@@ -1,12 +1,14 @@
 #pragma once
 #include "GLFW/glfw3.h"
-#include "DataParser.h"
-#include "CurlWrapper.h"
+#include "../DataParser.h"
+#include "../CurlWrapper.h"
+#include "../shared/Candle.h"
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_opengl3.h"
-#include <GLFW/glfw3.h>
+#include "GLFW/glfw3.h"
 #include "implot.h"
+#include "ClientController.h"
 
 #include <chrono>
 #include <sstream>
@@ -20,6 +22,7 @@ public:
     ~App();
 
     void Render();
+
 private:
     GLFWwindow* window;
 
@@ -28,16 +31,13 @@ private:
 
     char starting_date[64] = "2025-01-01";
     char ending_date[64]   = "2025-09-04";
-    std::chrono::system_clock::time_point startingTP;
-    std::chrono::system_clock::time_point endingTP;
-
-
     char symbol[64] = "AAPL";
-    std::string symbolStr;
+
+    ClientController clientController;
+    CandlesResponse candlesResponse;
+    std::string statusMessage = "Server: http://127.0.0.1:8080";
 
     void InputWindowHandler();
-    void PlotWindow();
-
+    void PlotWindowHandler();
     void ParseInput();
-    DataParser parser;
 };

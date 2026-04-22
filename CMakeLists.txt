@@ -2,21 +2,24 @@ cmake_minimum_required(VERSION 3.2)
 project(StockTradingGame)
 
 set(FETCHCONTENT_QUIET OFF)
-
 set(CMAKE_CXX_STANDARD 23)
 
-find_package(OpenGL REQUIRED)
 include(FetchContent)
+
+find_package(OpenGL REQUIRED)
+find_package(PostgreSQL REQUIRED)
 
 FetchContent_Declare(
         glfw
         GIT_REPOSITORY https://github.com/glfw/glfw.git
+        GIT_TAG 3.4
 )
 FetchContent_MakeAvailable(glfw)
 
 FetchContent_Declare(
         imgui
         GIT_REPOSITORY https://github.com/ocornut/imgui.git
+        GIT_TAG v1.91.9b-docking
 )
 FetchContent_MakeAvailable(imgui)
 
@@ -31,17 +34,16 @@ set(IMGUI_SOURCES
 )
 
 
-
 FetchContent_Declare(
         curl
         GIT_REPOSITORY https://github.com/curl/curl.git
+        GIT_TAG curl-8_15_0
 )
 
 set(BUILD_CURL_EXE OFF CACHE BOOL "" FORCE)
 set(CURL_USE_OPENSSL OFF CACHE BOOL "" FORCE)
 set(CURL_USE_SCHANNEL ON CACHE BOOL "" FORCE)
 set(CURL_DISABLE_LDAP ON CACHE BOOL "" FORCE)
-
 set(CURL_USE_LIBPSL OFF CACHE BOOL "" FORCE)
 set(CURL_USE_BROTLI OFF CACHE BOOL "" FORCE)
 set(CURL_USE_ZSTD OFF CACHE BOOL "" FORCE)
@@ -54,6 +56,7 @@ FetchContent_MakeAvailable(curl)
 FetchContent_Declare(
         implot
         GIT_REPOSITORY https://github.com/epezent/implot.git
+        GIT_TAG v0.16
 )
 FetchContent_MakeAvailable(implot)
 
@@ -78,35 +81,84 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(json)
 
 
+FetchContent_Declare(
+        httplib
+        GIT_REPOSITORY https://github.com/yhirose/cpp-httplib.git
+        GIT_TAG v0.24.0
+)
+FetchContent_MakeAvailable(httplib)
 
+##ТЕСТИМ
+add_library(stock_common STATIC
+        CurlWrapper.cpp
+        DataParser.cpp
+        shared/CandleSerializer.cpp
+        server/data/CurlDataFetcher.cpp
+        client/ClientController.cpp
+)
 
+target_include_directories(stock_common PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}
+)
 
+target_link_libraries(stock_common PUBLIC
+        CURL::libcurl
+        nlohmann_json::nlohmann_json
+)
+
+add_library(stock_server_lib STATIC
+        server/PostgresCandlesRepository.cpp
+        server/CandlesService.cpp
+        server/ServerLoop.cpp
+)
+
+target_include_directories(stock_server_lib PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${PostgreSQL_INCLUDE_DIRS}
+)
+
+target_link_libraries(stock_server_lib PUBLIC
+        stock_common
+        PostgreSQL::PostgreSQL
+        httplib::httplib
+)
+
+##ТЕСТИМ
 
 
 
 add_executable(StockTradingGame
         main.cpp
+        client/App.cpp
         ${IMGUI_SOURCES}
-        DataParser.cpp
-        App.cpp
-        CurlWrapper.cpp
         ${IMPLOT_SOURCES}
 )
 
 target_include_directories(StockTradingGame PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
         ${imgui_SOURCE_DIR}
         ${imgui_SOURCE_DIR}/backends
         ${glfw_SOURCE_DIR}/include
         ${implot_SOURCE_DIR}
 )
 
-target_link_libraries(StockTradingGame
+target_link_libraries(StockTradingGame PRIVATE
+        stock_common
         glfw
         OpenGL::GL
-        CURL::libcurl
-        nlohmann_json::nlohmann_json
 )
 
+add_executable(StockTradingGameServer
+        server/main.cpp
+)
+
+target_include_directories(StockTradingGameServer PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+)
+
+target_link_libraries(StockTradingGameServer PRIVATE
+        stock_server_lib
+)
 
 add_executable(StockTradingGame_tests
         tests/curl_wrapper_tests.cpp
@@ -121,10 +173,9 @@ target_include_directories(StockTradingGame_tests PRIVATE
         ${catch2_SOURCE_DIR}/src
 )
 
-target_link_libraries(StockTradingGame_tests
-        CURL::libcurl
+target_link_libraries(StockTradingGame_tests PRIVATE
+        stock_common
         Catch2::Catch2
-        nlohmann_json::nlohmann_json
 )
 
 

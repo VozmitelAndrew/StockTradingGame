@@ -24,7 +24,7 @@ void DataParser::ParseJSON(const std::string jsonString) {
     const auto &lows = quote["low"];
     const auto &closes = quote["close"];
 
-    spots.clear();
+    candles.clear();
 
     for (size_t i = 0; i < timestamps.size(); ++i) {
         if (timestamps[i].is_null() || opens[i].is_null() || highs[i].is_null() ||
@@ -37,13 +37,14 @@ void DataParser::ParseJSON(const std::string jsonString) {
         auto timepoint = std::chrono::system_clock::from_time_t(ts);
 
 
-        TradingValues values;
+        Candle values;
+        values.timestamp = timepoint;
         values.open = opens[i].get<double>();
         values.high = highs[i].get<double>();
         values.low = lows[i].get<double>();
         values.close = closes[i].get<double>();
 
 
-        spots.emplace(timepoint, values);
+        candles.emplace_back(values);
     }
 }

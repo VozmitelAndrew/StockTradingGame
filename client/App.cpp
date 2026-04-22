@@ -1,4 +1,4 @@
-#include "app.h"
+#include "App.h"
 #include "implot_internal.h"
 
 
@@ -26,15 +26,13 @@ App::App() {
     // Инициализация ImGui
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
-    ImGuiIO& io = ImGui::GetIO(); (void)io;
-    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard; // включить управление с клавиатуры
+    //ImGuiIO& io = ImGui::GetIO();
+    //(void)io;
+    //io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
     ImGui::StyleColorsDark();
-
-    // Инициализация бэкендов
     ImGui_ImplGlfw_InitForOpenGL(window, true);
-    ImGui_ImplOpenGL3_Init("#version 330"); // версия шейдера под ваш OpenGL
-
+    ImGui_ImplOpenGL3_Init("#version 330");
     ImPlot::CreateContext();
 }
 
@@ -63,13 +61,14 @@ void App::Render() {
         }
 
         if(showCandleWindow){
-            PlotWindow();
+            PlotWindowHandler();
         }
 
         ImGui::Render();
-        int display_w, display_h;
+        int display_w = 0, display_h = 0;
         glfwGetFramebufferSize(window, &display_w, &display_h);
         glViewport(0, 0, display_w, display_h);
+        //цвет очистки
         glClearColor(0.45f, 0.55f, 0.60f, 1.00f);
         glClear(GL_COLOR_BUFFER_BIT);
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
@@ -118,61 +117,33 @@ void App::InputWindowHandler(){
         App::ParseInput();
     }
 
+    ImGui::TextWrapped("%s", statusMessage.c_str());
+
     ImGui::End();
 }
 
+
 void App::ParseInput() {
-    std::istringstream ss_start(starting_date);
-    ss_start >> std::chrono::parse("%F", startingTP);
-    if (ss_start.fail()) {
-        std::cout<<"failed starting_date"<<std::endl;
-        return;
+    try {
+        std::cout << "Parsing Started" << std::endl;
+        candlesResponse = clientController.GetCandles(symbol, starting_date, ending_date);
+        statusMessage = "Loaded " + std::to_string(candlesResponse.candles.size()) +
+                        " candles from " + candlesResponse.source;
+        showCandleWindow = true;
+    } catch (const std::exception &exception) {
+        statusMessage = "failed to load" + std::string(exception.what());
+        showCandleWindow = false;
     }
-    std::istringstream ss_end(ending_date);
-    ss_end >> std::chrono::parse("%F", endingTP);
-    if (ss_end.fail()) {
-        std::cout<<"failed ending_date"<<std::endl;
-        return;
-    }
-    symbolStr = std::string(symbol);
-
-    CurlWrapper curlWrapper;
-    std::string url = curlWrapper.GenerateURL(symbolStr, startingTP, endingTP, "1d");
-    std::cout << "Generated URL: " << url << std::endl;
-
-    curlWrapper.MakeRequest(url);
-
-    std::string response = curlWrapper.GetResponse();
-    std::cout << "Response length: " << response.size() << std::endl;
-    std::cout << "First 500 chars: " << response.substr(0, 500) << std::endl;
-
-    this->parser.ParseJSON(curlWrapper.GetResponse());
-/*    if (this->parser.spots.empty()) {
-        std::cout<<"Empty response"<<std::endl;
-    } else {
-        std::cout<<"spots.size()"<<std::endl;
-        int count = 0;
-        for (const auto& [time, values] : parser.spots) {
-            if (count++ >= 10) {
-                break;
-            }
-            std::cout << " | O:" << values.open
-                      << " H:" << values.high
-                      << " L:" << values.low
-                      << " C:" << values.close
-                      << std::endl;
-
-        }
-    }*/
-
-    showCandleWindow = true;
 }
 
-void App::PlotWindow() {
+
+void App::PlotWindowHandler() {
     if (!showCandleWindow) return;
+
+    std::cout << "Candle WINDOW!" << std::endl;
     ImGui::Begin("Candlestick Chart", &showCandleWindow);
 
-    if (this->parser.spots.empty()) {
+    if (candlesResponse.candles.empty()) {
         ImGui::Text("No data");
         ImGui::End();
         return;
@@ -190,41 +161,39 @@ void App::PlotWindow() {
 
         double width_percent = 0.25;
 
-        int count = this->parser.spots.size();
-        auto start_it = this->parser.spots.begin();
-        auto second_it = std::next(start_it, 1);
+        const std::vector<Candle>& candles = candlesResponse.candles;
+
 
         auto conv = [](const std::chrono::system_clock::time_point& tp) {
             return duration_cast<std::chrono::seconds>(tp.time_since_epoch()).count();
         };
 
-        double half_width =
-                count > 1 ? (conv(start_it->first) - conv(second_it->first)) * width_percent : width_percent;
+
+        double halfWidth = 0.25;
+        if (candles.size() > 1) {
+            halfWidth = std::abs(conv(candles[1].timestamp) - conv(candles[0].timestamp)) * 0.25;
+        }
 
         ImU32 green = IM_COL32(0, 255, 0, 255);
         ImU32 red   = IM_COL32(255, 0, 0, 255);
 
         if (ImPlot::BeginItem("Graph"))
         {
-            for (const auto& [key, value] : this->parser.spots)
-            {
-                ImVec2 open_pos  = ImPlot::PlotToPixels(conv(key) - half_width, value.open);
-                ImVec2 close_pos = ImPlot::PlotToPixels(conv(key) + half_width + 1, value.close);
-                ImVec2 low_pos   = ImPlot::PlotToPixels(conv(key), value.low);
-                ImVec2 high_pos  = ImPlot::PlotToPixels(conv(key), value.high);
+            for (const Candle& candle : candles) {
+                const ImVec2 openPosition = ImPlot::PlotToPixels(conv(candle.timestamp) - halfWidth, candle.open);
+                const ImVec2 closePosition = ImPlot::PlotToPixels(conv(candle.timestamp) + halfWidth + 1, candle.close);
+                const ImVec2 lowPosition = ImPlot::PlotToPixels(conv(candle.timestamp), candle.low);
+                const ImVec2 highPosition = ImPlot::PlotToPixels(conv(candle.timestamp), candle.high);
 
-                ImU32 color = ImGui::GetColorU32(value.open > value.close ? green : red);
-
-                draw_list->AddLine(low_pos, high_pos, color);
-                draw_list->AddRectFilled(open_pos, close_pos, color);
+                const ImU32 color = ImGui::GetColorU32(candle.open > candle.close ? green : red);
+                draw_list->AddLine(lowPosition, highPosition, color);
+                draw_list->AddRectFilled(openPosition, closePosition, color);
             }
 
-            if (ImPlot::FitThisFrame())
-            {
-                for (const auto& [key, value] : this->parser.spots)
-                {
-                    ImPlot::FitPoint(ImPlotPoint(conv(key), value.low));
-                    ImPlot::FitPoint(ImPlotPoint(conv(key), value.high));
+            if (ImPlot::FitThisFrame()) {
+                for (const Candle& candle : candles) {
+                    ImPlot::FitPoint(ImPlotPoint(conv(candle.timestamp), candle.low));
+                    ImPlot::FitPoint(ImPlotPoint(conv(candle.timestamp), candle.high));
                 }
             }
 
